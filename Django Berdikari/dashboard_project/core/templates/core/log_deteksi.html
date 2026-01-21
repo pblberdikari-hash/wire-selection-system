@@ -1,0 +1,162 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Log Kesalahan Deteksi</h3>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">&laquo; Kembali ke Dasbor</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Filter Data</h5>
+        <form method="GET" action="">
+            <div class="row align-items-end">
+                <div class="col-md-5"><label for="start_date" class="form-label">Dari Tanggal</label><input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date_form }}"></div>
+                <div class="col-md-5"><label for="end_date" class="form-label">Sampai Tanggal</label><input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date_form }}"></div>
+                <div class="col-md-2"><button type="submit" class="btn btn-primary w-100">Filter</button></div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Total Kesalahan per Hari</h5>
+                <canvas id="errorChartDaily"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Slot Paling Sering Salah</h5>
+                <canvas id="errorSlotChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="card-title mb-0">Riwayat Kesalahan Deteksi</h5>
+            <a href="{% url 'download_log_deteksi_excel' %}?start_date={{ start_date_form }}&end_date={{ end_date_form }}" class="btn btn-success btn-sm">Download Excel</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th>User</th><th>ID Barcode</th><th>Data Current</th><th>Posisi Salah</th><th>Waktu Deteksi</th><th>Pada Timer</th><th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in page_obj %}
+                    <tr>
+                        <td><a href="{% url 'proses_detail' log.id_proses_id %}">{{ log.username }}</a></td>
+                        <td>{{ log.data_current }}</td>
+                        <td><span class="badge bg-warning text-dark">{{ log.posisi_terdeteksi }}</span></td>
+                        <td>{{ log.time_actual|date:"d M Y, H:i:s" }}</td>
+                        <td>{{ log.timer }}</td>
+                        <td>
+                            <form action="{% url 'delete_log_deteksi' log.id %}" method="POST" onsubmit="return confirm('Hapus log ini?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center">Tidak ada kesalahan yang tercatat pada rentang tanggal ini.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <nav aria-label="Page navigation" class="mt-4">
+    <ul class="pagination justify-content-center">
+
+        {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page=1&start_date={{ start_date_form }}&end_date={{ end_date_form }}">&laquo; Awal</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&start_date={{ start_date_form }}&end_date={{ end_date_form }}">Sebelumnya</a>
+            </li>
+        {% else %}
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">&laquo; Awal</a>
+            </li>
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Sebelumnya</a>
+            </li>
+        {% endif %}
+
+        <li class="page-item disabled">
+            <a class="page-link" href="#">Halaman {{ page_obj.number }} dari {{ page_obj.paginator.num_pages }}</a>
+        </li>
+
+        {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}&start_date={{ start_date_form }}&end_date={{ end_date_form }}">Berikutnya</a>
+            </li>
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&start_date={{ start_date_form }}&end_date={{ end_date_form }}">Akhir &raquo;</a>
+            </li>
+        {% else %}
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Berikutnya</a>
+            </li>
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1" aria-disabled="true">Akhir &raquo;</a>
+            </li>
+        {% endif %}
+
+    </ul>
+</nav>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Grafik 1: Kesalahan per Hari
+    const ctxDaily = document.getElementById('errorChartDaily');
+    if (ctxDaily) {
+        new Chart(ctxDaily, {
+            type: 'line',
+            data: {
+                labels: {{ chart_labels_harian|safe }},
+                datasets: [{
+                    label: 'Jumlah Kesalahan',
+                    data: {{ chart_data_harian|safe }},
+                    borderColor: 'rgba(220, 53, 69, 1)',
+                    backgroundColor: 'rgba(220, 53, 69, 0.2)',
+                    fill: true,
+                    tension: 0.1
+                }]
+            },
+            options: { scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+    }
+
+    // Grafik 2: Slot Paling Sering Salah
+    const ctxSlot = document.getElementById('errorSlotChart');
+    if (ctxSlot) {
+        new Chart(ctxSlot, {
+            type: 'bar',
+            data: {
+                labels: {{ chart_labels_slot|safe }},
+                datasets: [{
+                    label: 'Jumlah Kesalahan',
+                    data: {{ chart_data_slot|safe }},
+                    backgroundColor: 'rgba(255, 193, 7, 0.7)'
+                }]
+            },
+            options: {
+                indexAxis: 'y', // Membuat bar menjadi horizontal
+                scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+</script>
+{% endblock %}

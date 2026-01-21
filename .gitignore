@@ -1,0 +1,19 @@
+# Abaikan Virtual Environment (di folder manapun)
+berdikarienv/
+**/berdikarienv/
+venv/
+env/
+
+# Abaikan file binary besar
+*.dll
+*.lib
+*.exe
+*.pyd
+*.obj
+
+# Abaikan cache python
+__pycache__/
+*.pyc
+
+# Abaikan file database
+*.sqlite3

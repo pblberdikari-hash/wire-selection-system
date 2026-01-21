@@ -1,0 +1,121 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="card h-100">
+    <div class="card-header">
+        <h5 class="card-title mb-0">Live Camera Feed</h5>
+    </div>
+    <div class="card-body p-0" style="height: calc(100vh - 120px);">
+        <div class="position-relative h-100" id="video-container">
+            <!-- Controls overlay -->
+            <div class="position-absolute top-0 end-0 p-3" style="z-index: 10;">
+                <button id="fullscreen-btn" class="btn btn-sm btn-outline-light bg-dark bg-opacity-75">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrows-fullscreen" viewBox="0 0 16 16">
+                        <path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707zm4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707zm0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707zm-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707z"/>
+                    </svg>
+                    <span class="fullscreen-text">Fullscreen</span>
+                </button>
+            </div>
+
+            <!-- Video element with proper aspect ratio -->
+            <div class="d-flex justify-content-center align-items-center h-100 bg-dark">
+                <img id="video-feed" 
+                     src="{% url 'video_feed' %}" 
+                     class="img-fluid" 
+                     alt="Live Camera Feed"
+                     style="max-height: 100%; max-width: 100%; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Fullscreen styles */
+#video-container:fullscreen {
+    background: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#video-container:fullscreen #video-feed {
+    max-height: 100vh;
+    max-width: 100vw;
+    object-fit: contain;
+}
+
+#video-container:fullscreen .position-absolute {
+    position: fixed !important;
+    top: 20px !important;
+    right: 20px !important;
+    z-index: 1000 !important;
+}
+
+/* Hide scrollbars */
+html, body {
+    overflow-x: hidden;
+}
+
+/* Smooth transitions */
+#video-feed {
+    transition: all 0.3s ease;
+}
+
+/* Control button hover effect */
+#fullscreen-btn:hover {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const videoContainer = document.getElementById('video-container');
+    const fullscreenText = document.querySelector('.fullscreen-text');
+
+    if (fullscreenBtn && videoContainer) {
+        fullscreenBtn.addEventListener('click', function() {
+            if (!document.fullscreenElement) {
+                // Enter fullscreen
+                videoContainer.requestFullscreen().then(() => {
+                    fullscreenText.textContent = 'Exit Fullscreen';
+                    // Update icon
+                    fullscreenBtn.querySelector('svg').innerHTML = `
+                        <path fill-rule="evenodd" d="M5.5 0a.5.5 0 0 1 .5.5v4A1.5 1.5 0 0 1 4.5 6h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5zm5 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 10 4.5v-4a.5.5 0 0 1 .5-.5zM0 10.5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 6 11.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zm10 1a1.5 1.5 0 0 1 1.5-1.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4z"/>
+                    `;
+                }).catch(err => {
+                    console.error('Error entering fullscreen:', err);
+                });
+            } else {
+                // Exit fullscreen
+                document.exitFullscreen().then(() => {
+                    fullscreenText.textContent = 'Fullscreen';
+                    // Restore original icon
+                    fullscreenBtn.querySelector('svg').innerHTML = `
+                        <path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707zm4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707zm0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707zm-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707z"/>
+                    `;
+                });
+            }
+        });
+
+        // Listen for fullscreen changes (ESC key, etc.)
+        document.addEventListener('fullscreenchange', function() {
+            if (!document.fullscreenElement) {
+                fullscreenText.textContent = 'Fullscreen';
+                // Restore original icon
+                fullscreenBtn.querySelector('svg').innerHTML = `
+                    <path fill-rule="evenodd" d="M5.828 10.172a.5.5 0 0 0-.707 0l-4.096 4.096V11.5a.5.5 0 0 0-1 0v3.975a.5.5 0 0 0 .5.5H4.5a.5.5 0 0 0 0-1H1.732l4.096-4.096a.5.5 0 0 0 0-.707zm4.344 0a.5.5 0 0 1 .707 0l4.096 4.096V11.5a.5.5 0 1 1 1 0v3.975a.5.5 0 0 1-.5.5H11.5a.5.5 0 0 1 0-1h2.768l-4.096-4.096a.5.5 0 0 1 0-.707zm0-4.344a.5.5 0 0 0 .707 0l4.096-4.096V4.5a.5.5 0 1 0 1 0V.525a.5.5 0 0 0-.5-.5H11.5a.5.5 0 0 0 0 1h2.768l-4.096 4.096a.5.5 0 0 0 0 .707zm-4.344 0a.5.5 0 0 1-.707 0L1.025 1.732V4.5a.5.5 0 0 1-1 0V.525a.5.5 0 0 1 .5-.5H4.5a.5.5 0 0 1 0 1H1.732l4.096 4.096a.5.5 0 0 1 0 .707z"/>
+                `;
+            }
+        });
+
+        // Double-click to toggle fullscreen (like YouTube)
+        videoContainer.addEventListener('dblclick', function() {
+            fullscreenBtn.click();
+        });
+    }
+});
+</script>
+{% endblock %}

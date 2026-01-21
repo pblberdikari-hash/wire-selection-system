@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Django Server",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/dashboard_project/dashboard_project/manage.py",
+      "args": [
+        "runserver"
+      ],
+      "django": true,
+      "console": "integratedTerminal"
+    }
+  ]
+}
